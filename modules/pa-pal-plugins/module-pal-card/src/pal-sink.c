@@ -774,6 +774,13 @@ static bool pa_pal_sink_set_format_cb(pa_sink *s, const pa_format_info *format) 
            ret = true;
        }
    } else {
+       if (sdata->pal_sdata->stream_handle != NULL) {
+          if (pal_stream_flush(sdata->pal_sdata->stream_handle) != 0) {
+              pa_log_error("%s: stream flush failed", __func__);
+       }
+           } else
+               pa_log_error("%s: Invalid stream handle", __func__);
+/*TODO:stream puase should be called before flushing to avoid giltch*/
         pa_log_debug("%s: Exit compress playback", __func__);
         ret = true;
    }
