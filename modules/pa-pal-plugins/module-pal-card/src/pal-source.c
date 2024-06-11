@@ -134,6 +134,69 @@ static const char *pa_pal_source_get_name_from_type(pal_stream_type_t type) {
     return name;
 }
 
+static void pa_pal_source_set_volume_cb(pa_source *s) {
+    pa_pal_source_data *sdata = NULL;
+    float gain;
+    int rc;
+    pa_volume_t volume;
+    pal_source_data *pal_sdata = NULL;
+    struct pal_volume_data *volume_data = NULL;
+    uint32_t i,no_vol_pair;
+    uint32_t channel_mask = 1;
+
+    pa_assert(s);
+    sdata = (pa_pal_source_data *)s->userdata;
+
+    if (!PA_SOURCE_IS_RUNNING(s->state)) {
+        pa_log_error("set volume is supported only when source is in RUNNING state\n");
+        return;
+    }
+    pa_assert(sdata);
+    pa_assert(sdata->pal_sdata);
+    pa_assert(sdata->pal_sdata->stream_handle);
+
+    pal_sdata = sdata->pal_sdata;
+    no_vol_pair = pal_sdata->stream_attributes->in_media_config.ch_info.channels;
+
+    gain = ((float) pa_cvolume_max(&s->real_volume) * (float)PAL_MAX_GAIN) / (float)PA_VOLUME_NORM;
+    volume = (pa_volume_t) roundf((float) gain * PA_VOLUME_NORM / PAL_MAX_GAIN);
+
+    volume_data = (struct pal_volume_data *)malloc(sizeof(uint32_t) +
+                                                 (sizeof(struct pal_channel_vol_kv) * (no_vol_pair)));
+    if (!volume_data) {
+        pa_log_error("malloc failed for size %zu", sizeof(uint32_t) +
+                 (sizeof(struct pal_channel_vol_kv) * (no_vol_pair)));
+        return;
+    }
+
+    volume_data->no_of_volpair = no_vol_pair;
+
+    for (i = 0; i < no_vol_pair; i++) {
+        channel_mask = (channel_mask | pal_sdata->stream_attributes->out_media_config.ch_info.ch_map[i]);
+    }
+
+    channel_mask = (channel_mask << 1);
+
+    for (i = 0; i < no_vol_pair; i++) {
+        volume_data->volume_pair[i].channel_mask = channel_mask;
+        volume_data->volume_pair[i].vol = gain;
+    }
+
+    pal_sdata->source_event_id = PA_PAL_VOLUME_APPLY;
+    pa_mutex_lock(pal_sdata->mutex);
+    rc = pal_stream_set_volume(pal_sdata->stream_handle, volume_data);
+    pal_sdata->source_event_id = PA_PAL_NO_EVENT;
+    pa_mutex_unlock(pal_sdata->mutex);
+    pa_cond_signal(pal_sdata->cond_ctrl_thread, 0);
+    if (rc)
+        pa_log_error("pal stream : unable to set volume error %d\n", rc);
+    else
+        pa_cvolume_set(&s->real_volume, s->real_volume.channels, volume); /* TODO: Is this correct?  */
+
+    pa_xfree(volume_data);
+    return;
+}
+
 static int pa_pal_source_fill_info(pa_pal_source_config *source, pal_source_data *pal_sdata, pa_pal_card_port_device_data *port_device_data) {
     pa_assert(pal_sdata);
 
@@ -824,7 +887,7 @@ static int create_pal_source(pa_pal_source_config *source, pa_pal_card_port_devi
     return rc;
 }
 
-static int create_pa_source(pa_module *m, char *source_name, char *description, pa_idxset *formats, pa_sample_spec *ss, pa_channel_map *map, uint32_t alternate_sample_rate, pa_card *card,
+static int create_pa_source(pa_module *m, char *source_name, char *description, pa_idxset *formats, pa_sample_spec *ss, pa_channel_map *map, bool use_hw_volume, uint32_t alternate_sample_rate, pa_card *card,
                             pa_pal_card_avoid_processing_config_id_t avoid_config_processing, pa_hashmap *ports, const char *driver, pa_pal_source_data *source_data) {
     pa_source_new_data new_data;
     pa_source_data *pa_sdata = NULL;
@@ -921,6 +984,11 @@ static int create_pa_source(pa_module *m, char *source_name, char *description, 
     pa_source_set_rtpoll(pa_sdata->source, pa_sdata->rtpoll);
     pa_source_set_max_rewind(pa_sdata->source, 0);
     pa_source_set_fixed_latency(pa_sdata->source, pa_bytes_to_usec(pal_sdata->buffer_size, ss));
+
+    if (use_hw_volume) {
+        pa_sdata->source->n_volume_steps = PA_VOLUME_NORM+1; /* FIXME: What should be value */
+        pa_source_set_set_volume_callback(pa_sdata->source, pa_pal_source_set_volume_cb);
+    }
 
     pa_sdata->thread = pa_thread_new(source_name, pa_pal_source_thread_func, source_data);
     if (PA_UNLIKELY(pa_sdata->thread == NULL)) {
@@ -1077,7 +1145,7 @@ int pa_pal_source_create(pa_module *m, pa_card *card, const char *driver, const 
         goto exit;
     }
 
-    rc = create_pa_source(m, source->name, source->description, source->formats, &source->default_spec, &source->default_map, source->alternate_sample_rate, card, source->avoid_config_processing, ports, driver, sdata);
+    rc = create_pa_source(m, source->name, source->description, source->formats, &source->default_spec, &source->default_map, source->use_hw_volume, source->alternate_sample_rate, card, source->avoid_config_processing, ports, driver, sdata);
     pa_hashmap_free(ports);
     if (PA_UNLIKELY(rc)) {
         pa_log_error("Could not create pa source for source %s, error %d", source->name, rc);
