@@ -34,7 +34,8 @@ module_pal_card_la_list = \
                           ${top_srcdir}/module-pal-card/configs/qcm6490-idp-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-vc-snd-card.conf \
-                          ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-vision-snd-card.conf
+                          ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-vision-snd-card.conf \
+                          ${top_srcdir}/module-pal-card/configs/qcs9100-ridesx-snd-card.conf
 
 modlibexec_LTLIBRARIES += module-pal-voiceui-card.la
 module_pal_voiceui_card_la_SOURCES = ${top_srcdir}/module-pal-voiceui-card/module-pal-voiceui-card.c
@@ -50,3 +51,4 @@ install-data-hook:
 	chmod  go+r $(DESTDIR)$(root_etcdir)/qcm6490-rb3-snd-card.conf
 	chmod  go+r $(DESTDIR)$(root_etcdir)/qcm6490-rb3-vc-snd-card.conf
 	chmod  go+r $(DESTDIR)$(root_etcdir)/qcm6490-rb3-vision-snd-card.conf
+	chmod  go+r $(DESTDIR)$(root_etcdir)/qcs9100-ridesx-snd-card.conf
