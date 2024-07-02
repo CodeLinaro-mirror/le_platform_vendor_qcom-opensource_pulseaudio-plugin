@@ -31,6 +31,18 @@
 
 #include "pal-card.h"
 
+typedef enum {
+    PAL_SINK_MESSAGE_WRITE_READY,
+} pal_msgs_t;
+
+typedef struct {
+    pa_msgobject parent;
+    void *userdata;
+} pal_msg_obj;
+
+PA_DEFINE_PRIVATE_CLASS(pal_msg_obj, pa_msgobject);
+#define PAL_MSG_OBJ(o) (pal_msg_obj_cast(o))
+
 typedef struct {
     char *name;
     char *description;
@@ -70,9 +82,20 @@ typedef struct {
     bool standby;
     pa_mutex *mutex;
 
+    /* Sink events */
     pa_fdsem *pal_fdsem;
     pa_cond *cond_ctrl_thread;
     pa_pal_ctrl_event_t sink_event_id;
+
+    /* PAL sink_write thread */
+    pal_msg_obj *pal_msg;
+    pa_thread_mq pal_thread_mq;
+    pa_thread *pal_thread;
+    pa_rtpoll *pal_thread_rtpoll;
+    pa_rtpoll_item *pal_rtpoll_item;
+    pa_atomic_t restart_in_progress;
+    pa_atomic_t write_done;
+    pa_atomic_t close_output;
 
     pa_encoding_t encoding;
     bool compressed;
@@ -85,6 +108,7 @@ typedef struct {
     pa_rtpoll *rtpoll;
     pa_thread_mq thread_mq;
     pa_thread *thread;
+    pa_rtpoll_item *rtpoll_item;
     pa_idxset *formats;
     pa_pal_card_avoid_processing_config_id_t avoid_config_processing;
 } pa_sink_data;
