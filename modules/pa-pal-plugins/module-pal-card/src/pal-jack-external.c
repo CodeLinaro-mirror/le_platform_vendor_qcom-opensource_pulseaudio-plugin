@@ -414,28 +414,12 @@ static void jack_ext_async_thread_func(void *userdata) {
             pa_mutex_unlock(async_thr_data->mutex);
             pa_log_debug("Param to be set- %s", async_thr_data->param);
 
-            /* Validate jack kvpair */
-            ret = pa_pal_external_jack_parse_kvpair(async_thr_data->param, &kvpair);
-            if (ret) {
-                pa_log_error("Invalid jack param !!");
-                goto signal;
-            }
-
             /* Generate jack set param event */
             event_data.jack_type = async_thr_data->external_jdata->jack_type;
             event_data.event = PA_PAL_JACK_SET_PARAM;
             event_data.pa_pal_jack_info = (void *)async_thr_data->param;
             ret = pa_hook_fire(&(async_thr_data->external_jdata->event_hook), &event_data);
 
-            /* Fire hook to add sink/source for the ports */
-            if (!ret && (kvpair.key == JACK_PARAM_KEY_DEVICE_CONNECTION) &&
-                    !strcmp(kvpair.value, "true")) {
-                /* Generate jack config update event */
-                set_default_config(async_thr_data->external_jdata->jack_type, &config);
-                event_data.event = PA_PAL_JACK_CONFIG_UPDATE;
-                event_data.pa_pal_jack_info = &config;
-                ret = pa_hook_fire(&(async_thr_data->external_jdata->event_hook), &event_data);
-            }
 signal:
             pa_mutex_lock(async_thr_data->mutex);
             pa_log_debug("Sending signal for set param done. success = %d\n", ret);
