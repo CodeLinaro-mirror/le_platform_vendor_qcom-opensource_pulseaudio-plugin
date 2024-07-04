@@ -274,6 +274,7 @@ static int pa_pal_sink_fill_info(pa_pal_sink_config *sink, pal_sink_data *pal_sd
     pal_sdata->pal_device = pa_xnew0(struct pal_device, 1);
     memset(pal_sdata->pal_device, 0, sizeof(struct pal_device));
     pal_sdata->pal_device->id = port_device_data->device;
+    pal_sdata->dynamic_usecase = (sink->usecase_type == PA_PAL_CARD_USECASE_TYPE_DYNAMIC) ? true : false;
     pal_sdata->pal_device->config.sample_rate = port_device_data->default_spec.rate;
     pal_sdata->pal_device->config.bit_width = 16;
     if (sink->pal_devicepp_config) {
@@ -558,7 +559,13 @@ static int pa_pal_sink_set_state_in_io_thread_cb(pa_sink *s, pa_sink_state_t new
 
     pa_log_debug("Sink new state is: %d", new_state);
 
-    if (PA_SINK_IS_OPENED(new_state) && !PA_SINK_IS_OPENED(s->thread_info.state))
+    /* Transition from sink init state to sink idle/opened */
+    if (((s->thread_info.state == PA_SINK_INIT) && PA_SINK_IS_OPENED(new_state)) &&
+        (sdata->pal_sdata->dynamic_usecase)) {
+        /* do nothing */
+        r = 0;
+    }
+    else if (PA_SINK_IS_OPENED(new_state) && !PA_SINK_IS_OPENED(s->thread_info.state))
         r = pa_pal_sink_start(sdata);
     else if (new_state == PA_SINK_SUSPENDED || (new_state == PA_SINK_UNLINKED && sdata->pal_sink_opened))
         r = pa_pal_sink_standby(sdata);
@@ -1045,8 +1052,9 @@ static void pa_pal_sink_thread_func(void *userdata) {
             pa_sink_process_rewind(pa_sdata->sink, 0);
 
         /* A compressed sink only renders in RUNNING, not in IDLE */
-        render = (!pal_sdata->compressed && PA_SINK_IS_OPENED(pa_sdata->sink->thread_info.state)) ||
-            PA_SINK_IS_RUNNING(pa_sdata->sink->thread_info.state);
+        render = (!pal_sdata->compressed && !pal_sdata->dynamic_usecase &&
+                   PA_SINK_IS_OPENED(pa_sdata->sink->thread_info.state)) ||
+                   PA_SINK_IS_RUNNING(pa_sdata->sink->thread_info.state);
 
         if (render && !pa_atomic_load(&pal_sdata->restart_in_progress)) {
             if (!pal_sdata->compressed) {

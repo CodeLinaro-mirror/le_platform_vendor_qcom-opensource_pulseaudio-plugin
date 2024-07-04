@@ -235,6 +235,7 @@ static int pa_pal_source_fill_info(pa_pal_source_config *source, pal_source_data
     pal_sdata->pal_device = pa_xnew0(struct pal_device, 1);
     memset(pal_sdata->pal_device, 0, sizeof(struct pal_device));
     pal_sdata->pal_device->id = port_device_data->device;
+    pal_sdata->dynamic_usecase = (source->usecase_type == PA_PAL_CARD_USECASE_TYPE_DYNAMIC) ? true : false;
     pal_sdata->pal_device->config.sample_rate = port_device_data->default_spec.rate;
     pal_sdata->pal_device->config.bit_width = 16;
 
@@ -471,7 +472,13 @@ static int pa_pal_source_set_state_in_io_thread_cb(pa_source *s, pa_source_state
 
     pa_log_debug("New state is: %d", new_state);
 
-    if (PA_SOURCE_IS_OPENED(new_state) && !PA_SOURCE_IS_OPENED(s->thread_info.state))
+    /* Transition from source init state to source idle/opened */
+    if (s->thread_info.state == PA_SOURCE_INIT && PA_SOURCE_IS_OPENED(new_state) &&
+       (source_data->pal_sdata->dynamic_usecase)) {
+        /* do nothing */
+        r = 0;
+    }
+    else if (PA_SOURCE_IS_OPENED(new_state) && !PA_SOURCE_IS_OPENED(s->thread_info.state))
         r = pa_pal_source_start(source_data);
     else if (new_state == PA_SOURCE_SUSPENDED || (new_state == PA_SINK_UNLINKED && source_data->pal_source_opened))
         r = pa_pal_source_standby(source_data);
@@ -630,7 +637,9 @@ static void pa_pal_source_thread_func(void *userdata) {
         int ret;
         pa_rtpoll_set_timer_disabled(pa_sdata->rtpoll);
 
-        if (PA_SOURCE_IS_OPENED(pa_sdata->source->thread_info.state)) {
+        if ((!pal_sdata->dynamic_usecase &&
+            PA_SOURCE_IS_OPENED(pa_sdata->source->thread_info.state)) ||
+            PA_SOURCE_IS_RUNNING(pa_sdata->source->thread_info.state)) {
             pa_memchunk chunk;
             void *data;
             struct pal_buffer in_buf;

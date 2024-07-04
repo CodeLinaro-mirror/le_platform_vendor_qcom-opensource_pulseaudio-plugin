@@ -99,6 +99,7 @@ typedef struct {
 
     pa_encoding_t encoding;
     bool compressed;
+    bool dynamic_usecase;
     pal_snd_dec_t *pal_snd_dec;
 } pal_sink_data;
 

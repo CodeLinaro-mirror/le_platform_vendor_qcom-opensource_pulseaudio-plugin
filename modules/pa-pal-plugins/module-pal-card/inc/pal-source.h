@@ -72,6 +72,7 @@ typedef struct {
     size_t buffer_size;
     size_t buffer_count;
     int index;
+    bool dynamic_usecase;
 
     bool standby;
 } pal_source_data;
