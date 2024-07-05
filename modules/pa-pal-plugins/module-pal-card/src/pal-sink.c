@@ -404,9 +404,7 @@ static int pa_pal_sink_start(pa_pal_sink_data *sdata) {
             rc = open_pal_sink(sdata);
             if (rc) {
                 pa_log_error("pal sink open failed, error %d", rc);
-                pa_xfree(sdata->pal_sdata);
-                sdata->pal_sdata = NULL;
-                return rc;
+                goto cleanup;
             }
         }
 
@@ -432,7 +430,7 @@ static int pa_pal_sink_start(pa_pal_sink_data *sdata) {
     return 0;
 
 cleanup:
-    if (close_pal_sink(sdata))
+    if (sdata->pal_sink_opened && close_pal_sink(sdata))
         pa_log_error("could not close sink handle %p", sdata->pal_sdata->stream_handle);
     return rc;
 }
@@ -441,11 +439,11 @@ static int pa_pal_sink_standby(pa_pal_sink_data *sdata) {
     int rc = 0;
 
     pa_assert(sdata);
-    pa_assert(sdata->pal_sdata);
 
     pa_log_debug("%s",__func__);
 
     if (sdata->pal_sink_opened) {
+        pa_assert(sdata->pal_sdata);
         rc = close_pal_sink(sdata);
         if (PA_UNLIKELY(rc))
             pa_log_error("could not close sink handle %p, error %d", sdata->pal_sdata->stream_handle, rc);
@@ -1328,7 +1326,7 @@ static int restart_pal_sink(pa_sink *s, pa_encoding_t encoding, pa_sample_spec *
     pa_assert(sdata->pal_sdata);
 
     pa_atomic_store(&sdata->pal_sdata->restart_in_progress, 1);
-    if (PA_SINK_IS_OPENED(s->thread_info.state)) {
+    if (sdata->pal_sink_opened && PA_SINK_IS_OPENED(s->thread_info.state)) {
         rc = close_pal_sink(sdata);
         if (rc) {
             pa_log_error("close_pal_sink failed, error %d", rc);
