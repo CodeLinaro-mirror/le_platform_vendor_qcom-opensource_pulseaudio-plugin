@@ -66,6 +66,9 @@ AC_ARG_WITH([pa-support-compress-volumeset], AC_HELP_STRING([--with-pa-support-c
 AM_CONDITIONAL(PA_SUPPORT_COMPRESS_VOLUMESET, test "x${with_pa_support_compress_volumeset}" = "xyes")
 AC_SUBST(PA_SUPPORT_COMPRESS_VOLUMESET)
 
+PKG_CHECK_MODULES([VUI_INTF_HEADERS],[vui-intf-header])
+AC_SUBST([VUI_INTF_HEADERS_CFLAGS])
+
 AC_ARG_WITH(
         [module-dir],
         AS_HELP_STRING([--with-module-dir],[Directory where to install the modules to (defaults to ${libdir}/pulse-${PKG_VER}/modules]),
