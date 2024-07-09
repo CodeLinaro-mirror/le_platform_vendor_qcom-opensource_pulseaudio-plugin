@@ -945,7 +945,11 @@ static pa_hook_result_t pa_pal_jack_callback(void *dummy __attribute__((unused))
                 } else if (port->direction == PA_DIRECTION_OUTPUT) {
                     pa_pal_card_remove_dynamic_sink(port, u);
                 }
-            } else if ((event == PA_PAL_JACK_SET_PARAM) && (port->available == PA_AVAILABLE_YES)) {
+            } else if ((event == PA_PAL_JACK_SET_PARAM) &&
+                    ((port->available == PA_AVAILABLE_YES) ||
+                     (event_data->jack_type == PA_PAL_JACK_TYPE_BTA2DP_OUT) ||
+                     (event_data->jack_type == PA_PAL_JACK_TYPE_BTSCO_OUT) ||
+                     (event_data->jack_type == PA_PAL_JACK_TYPE_BTSCO_IN))) {
                 jack_param = (const char *)event_data->pa_pal_jack_info;
 
                 if (port->direction == PA_DIRECTION_INPUT)
