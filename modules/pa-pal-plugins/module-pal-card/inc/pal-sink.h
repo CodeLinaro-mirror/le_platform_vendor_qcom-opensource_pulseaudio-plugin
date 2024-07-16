@@ -148,8 +148,10 @@ static inline bool pa_pal_sink_is_supported_encoding(pa_encoding_t encoding) {
 
     switch (encoding) {
         case PA_ENCODING_PCM:
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         case PA_ENCODING_MPEG:
         case PA_ENCODING_AAC:
+#endif
             break;
 
         default :

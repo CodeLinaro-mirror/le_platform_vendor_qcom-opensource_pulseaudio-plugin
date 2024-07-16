@@ -26,6 +26,9 @@ module_pal_card_la_SOURCES = \
         ${top_srcdir}/module-pal-card/src/pal-jack-external.c
 
 module_pal_card_la_CFLAGS = $(PAL_CFLAGS) $(AGM_CFLAGS) $(AM_CFLAGS) @DBUS_CFLAGS@ -DPA_PACKAGE_VERSION=\""$(PKG_VER)"\"
+if COMPRESS_AUDIO_NOT_SUPPORTED
+module_pal_card_la_CFLAGS += -DPAL_DISABLE_COMPRESS_AUDIO_SUPPORT
+endif
 module_pal_card_la_LDFLAGS = $(MODULE_LDFLAGS)
 module_pal_card_la_LIBADD = $(MODULE_LIBADD) @DBUS_LIBS@ -lpal -lagm
 

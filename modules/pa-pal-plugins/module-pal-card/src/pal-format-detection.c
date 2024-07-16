@@ -101,7 +101,19 @@ static int pa_pal_format_detection_config_to_jack_config(pa_pal_jack_sys_node_co
     if (sys_config->layout != 0 && sys_config->layout !=1)
         goto exit;
 
-    if ((sys_config->mode == PA_PAL_JACK_INPUT_MODE_COMPRESS) && (sys_config->layout == 0)) {
+    if (sys_config->mode == PA_PAL_JACK_INPUT_MODE_PCM) {
+        jack_config->encoding = PA_ENCODING_PCM;
+        if (sys_config->layout == 1) {
+            pa_channel_map_init(&(jack_config->map));
+            jack_config->map.channels = sys_config->channels;
+            jack_config->ss.channels = jack_config->map.channels;
+            /* FIXME: get channel map from channel allocation and update map with correct channel count. For multichannel pcm transmission rate will be 8
+               and 2 for other uscasese,
+             */
+        }
+    }
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
+    else if ((sys_config->mode == PA_PAL_JACK_INPUT_MODE_COMPRESS) && (sys_config->layout == 0)) {
         if (sys_config->sample_rate == 192000 || sys_config->sample_rate == 176400) {
             jack_config->encoding = PA_ENCODING_UNKNOWN_4X_IEC61937; /* EAC3 */
 
@@ -115,27 +127,27 @@ static int pa_pal_format_detection_config_to_jack_config(pa_pal_jack_sys_node_co
         jack_config->encoding = PA_ENCODING_UNKNOWN_HBR_IEC61937; /* HBR */
         pa_pal_util_channel_map_init(&(jack_config->map), 8);
         jack_config->ss.channels = jack_config->map.channels;
-    } else if (sys_config->mode == PA_PAL_JACK_INPUT_MODE_PCM) {
-        jack_config->encoding = PA_ENCODING_PCM;
-        if (sys_config->layout == 1) {
-            pa_channel_map_init(&(jack_config->map));
-            jack_config->map.channels = sys_config->channels;
-            jack_config->ss.channels = jack_config->map.channels;
-            /* FIXME: get channel map from channel allocation and update map with correct channel count. For multichannel pcm transmission rate will be 8
-               and 2 for other uscasese,
-             */
-        }
-    } else if (sys_config->mode == PA_PAL_JACK_INPUT_MODE_DSD) {
+    }
+    else if (sys_config->mode == PA_PAL_JACK_INPUT_MODE_DSD) {
         jack_config->encoding = PA_ENCODING_DSD;
         pa_pal_util_channel_map_init(&(jack_config->map), sys_config->channels);
         jack_config->ss.channels = jack_config->map.channels;
-    } else {
+    }
+#endif
+    else {
         pa_log_error("%s: not a valid jack configure mode %d", __func__, sys_config->mode);
         goto exit;
     }
 
     /* Check if sample rate is valid for corresponding encoding */
     switch (jack_config->encoding) {
+        case  PA_ENCODING_PCM:
+            if (!is_pcm_sample_rate_valid(sys_config->sample_rate)) {
+                pa_log_error("%s: Unsupported sample rate %d for encoding %d", __func__, sys_config->sample_rate, jack_config->encoding);
+                goto exit;
+            }
+            break;
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         case PA_ENCODING_UNKNOWN_IEC61937:
             if ((sys_config->sample_rate != 32000) && (sys_config->sample_rate != 44100) && (sys_config->sample_rate != 48000)) {
                 pa_log_error("%s: Unsupported sample rate %d for encoding %d", __func__, sys_config->sample_rate, jack_config->encoding);
@@ -149,18 +161,13 @@ static int pa_pal_format_detection_config_to_jack_config(pa_pal_jack_sys_node_co
                 goto exit;
             }
             break;
-        case  PA_ENCODING_PCM:
-            if (!is_pcm_sample_rate_valid(sys_config->sample_rate)) {
-                pa_log_error("%s: Unsupported sample rate %d for encoding %d", __func__, sys_config->sample_rate, jack_config->encoding);
-                goto exit;
-            }
-            break;
         case PA_ENCODING_DSD:
             if ((sys_config->sample_rate != 44100) && (sys_config->sample_rate != 88200)) {
                 pa_log_error("%s: Unsupported sample rate %d for encoding %d", __func__, sys_config->sample_rate, jack_config->encoding);
                 goto exit;
             }
             break;
+#endif
         default:
             pa_log_error("%s: Unsupported encoding %d", __func__, jack_config->encoding);
             goto exit;

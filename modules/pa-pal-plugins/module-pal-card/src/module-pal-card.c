@@ -516,6 +516,7 @@ static void pa_pal_card_add_dynamic_source(pa_device_port *port, pa_pal_jack_out
     requested_format = pa_format_info_new();
     requested_format->encoding = config->encoding;
 
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
     if (config->encoding != PA_ENCODING_PCM) {
         pa_format_info_set_rate(requested_format, config->ss.rate);
 
@@ -523,6 +524,7 @@ static void pa_pal_card_add_dynamic_source(pa_device_port *port, pa_pal_jack_out
             pa_format_info_set_channels(requested_format, config->ss.channels);
         }
     }
+#endif
 
     pa_log_info("%s: requested source with ss %s", __func__, pa_sample_spec_snprint(ss_buf, sizeof(ss_buf), &config->ss));
 
@@ -532,7 +534,11 @@ static void pa_pal_card_add_dynamic_source(pa_device_port *port, pa_pal_jack_out
     /* check if reconfigure is needed if yes then close free existing source and recreate new source */
     if (source_info) {
         /* For pcm get the media config as pcm source doesn't only add encoding in format*/
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         if ((config->encoding == PA_ENCODING_PCM) || (config->encoding == PA_ENCODING_DSD)) {
+#else
+        if (config->encoding == PA_ENCODING_PCM) {
+#endif
             rc = pa_pal_source_get_media_config(source_info->handle, &ss, &map, &encoding);
             if (rc) {
                 pa_log_error("%s: pa_pal_source_get_media_config failed, error %d", __func__, rc);

@@ -330,7 +330,9 @@ static uint64_t pa_pal_sink_get_latency(pa_pal_sink_data *sdata) {
     if (!rc) {
         abs_qtimer_time_stamp = (uint64_t)(((uint64_t)stime.absolute_time.value_msw << 32) | (uint64_t)stime.absolute_time.value_lsw);
         session_time_stamp = (uint64_t)(((uint64_t)stime.session_time.value_msw << 32) | (uint64_t)stime.session_time.value_lsw);
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         pa_sdata->sink->sess_time = session_time_stamp;
+#endif
 
 #ifdef SINK_DEBUG
         pa_log_debug("%s: abs_qtimer_time_stamp %" PRId64 " us, session_time_stamp %" PRId64 " us", __func__,
@@ -588,11 +590,11 @@ static int pa_pal_sink_io_process_msg(pa_msgobject *o, int code, void *data, int
         case PA_SINK_MESSAGE_GET_LATENCY:
             *((int64_t*) data) = pa_pal_sink_get_latency(sdata);
             return 0;
-
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         case PA_PAL_SINK_MESSAGE_DRAIN_READY:
             pa_sink_drain_complete(sdata->pa_sdata->sink);
             return 0;
-
+#endif
         default:
              break;
     }
@@ -708,6 +710,7 @@ static pa_idxset* pa_pal_sink_get_formats(pa_sink *s) {
     return pa_idxset_copy(sdata->pa_sdata->formats, (pa_copy_func_t) pa_format_info_copy);
 }
 
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
 static bool pa_pal_sink_set_format_cb(pa_sink *s, const pa_format_info *format) {
     pal_sink_data *pal_sdata;
     pa_sink_data *pa_sdata;
@@ -832,6 +835,7 @@ static int pa_pal_sink_flush_cb(pa_sink *s) {
 
     return pal_stream_flush(sdata->pal_sdata->stream_handle);
 }
+#endif
 
 static void write_chunk(pa_pal_sink_data *sdata, pa_memchunk *chunk) {
     int rc = 0;
@@ -1305,7 +1309,9 @@ static int close_pal_sink(pa_pal_sink_data *sdata) {
         pal_sdata->stream_handle = NULL;
         pal_sdata->bytes_written = 0;
         pal_sdata->standby = true;
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         pa_sdata->sink->sess_time = 0;
+#endif
         sdata->pal_sink_opened = false;
     }
 
@@ -1555,10 +1561,12 @@ static int create_pa_sink(pa_module *m, char *sink_name, char *description, pa_i
         }
     }
 
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
     pa_sdata->sink->set_format = pa_pal_sink_set_format_cb;
     pa_sdata->sink->drain = pa_pal_sink_drain_cb;
     pa_sdata->sink->flush = pa_pal_sink_flush_cb;
     pa_sdata->sink->sess_time = 0;
+#endif
 
     pa_sink_set_asyncmsgq(pa_sdata->sink, pa_sdata->thread_mq.inq);
     pa_sink_set_rtpoll(pa_sdata->sink, pa_sdata->rtpoll);
