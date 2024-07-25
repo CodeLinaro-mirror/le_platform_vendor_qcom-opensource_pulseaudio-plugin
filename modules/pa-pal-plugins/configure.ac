@@ -54,9 +54,11 @@ AC_ARG_WITH([pa_version],
 AS_IF([test "x$with_pa_version" != "xno"], [PKG_VER="$with_pa_version"])
 AC_SUBST(PKG_VER)
 
-AC_ARG_WITH([pa-support-cutils], AC_HELP_STRING([--with-pa-support-cutils], [enable cutil support]))
-AM_CONDITIONAL(PAL_USES_CUTILS, test "x${with_pa_support_cutils}" = "xyes")
-AC_SUBST(PAL_USES_CUTILS)
+AC_ARG_WITH([cutils],
+    AS_HELP_STRING([Use cutils (default is no)]),
+     [with_cutils=$withval],
+     [with_cutils=no])
+AM_CONDITIONAL([CUTILS_SUPPORTED], [test "x${with_cutils}" = "xyes"])
 
 AC_ARG_WITH([pa-support-card-status], AC_HELP_STRING([--with-pa-support-card-status], [enable sound-card status support]))
 AM_CONDITIONAL(PAL_CARD_STATUS_SUPPORTED, test "x${with_pa_support_card_status}" = "xyes")

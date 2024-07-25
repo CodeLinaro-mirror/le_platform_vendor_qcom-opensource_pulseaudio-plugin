@@ -29,6 +29,11 @@ module_pal_card_la_CFLAGS = $(PAL_CFLAGS) $(AGM_CFLAGS) $(AM_CFLAGS) @DBUS_CFLAG
 module_pal_card_la_LDFLAGS = $(MODULE_LDFLAGS)
 module_pal_card_la_LIBADD = $(MODULE_LIBADD) @DBUS_LIBS@ -lpal -lagm
 
+if CUTILS_SUPPORTED
+module_pal_card_la_CFLAGS += -DPAL_USES_CUTILS
+module_pal_card_la_LIBADD += -lcutils -llog
+endif
+
 module_pal_card_la_list = \
                           ${top_srcdir}/module-pal-card/configs/default.conf \
                           ${top_srcdir}/module-pal-card/configs/qcm6490-idp-snd-card.conf \
