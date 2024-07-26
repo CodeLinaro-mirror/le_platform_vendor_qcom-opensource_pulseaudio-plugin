@@ -423,6 +423,7 @@ static int pa_pal_sink_start(pa_pal_sink_data *sdata) {
             pa_log_error("pal_stream_start failed, error %d\n", rc);
             goto cleanup;
         }
+        pa_atomic_store(&sdata->pal_sdata->restart_in_progress, 0);
     } else {
         pa_log_debug("pal_stream already started");
     }
@@ -565,7 +566,7 @@ static int pa_pal_sink_set_state_in_io_thread_cb(pa_sink *s, pa_sink_state_t new
         /* do nothing */
         r = 0;
     }
-    else if (PA_SINK_IS_OPENED(new_state) && !PA_SINK_IS_OPENED(s->thread_info.state))
+    else if (PA_SINK_IS_OPENED(new_state))
         r = pa_pal_sink_start(sdata);
     else if (new_state == PA_SINK_SUSPENDED || (new_state == PA_SINK_UNLINKED && sdata->pal_sink_opened))
         r = pa_pal_sink_standby(sdata);
@@ -1362,7 +1363,6 @@ static int restart_pal_sink(pa_sink *s, pa_encoding_t encoding, pa_sample_spec *
     }
 
 exit:
-    pa_atomic_store(&sdata->pal_sdata->restart_in_progress, 0);
     return rc;
 }
 
