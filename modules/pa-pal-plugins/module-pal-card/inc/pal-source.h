@@ -116,9 +116,11 @@ static inline bool pa_pal_source_is_supported_encoding(pa_encoding_t encoding) {
 
     switch (encoding) {
         case PA_ENCODING_PCM:
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         case PA_ENCODING_UNKNOWN_IEC61937:
         case PA_ENCODING_UNKNOWN_4X_IEC61937:
         case PA_ENCODING_UNKNOWN_HBR_IEC61937:
+#endif
             break;
 
         default :

@@ -64,9 +64,9 @@ AC_ARG_WITH([pa-support-card-status], AC_HELP_STRING([--with-pa-support-card-sta
 AM_CONDITIONAL(PAL_CARD_STATUS_SUPPORTED, test "x${with_pa_support_card_status}" = "xyes")
 AC_SUBST(PAL_CARD_STATUS_SUPPORTED)
 
-AC_ARG_WITH([pa-support-compress-volumeset], AC_HELP_STRING([--with-pa-support-compress-volumeset], [enable compress streams to set volume]))
-AM_CONDITIONAL(PA_SUPPORT_COMPRESS_VOLUMESET, test "x${with_pa_support_compress_volumeset}" = "xyes")
-AC_SUBST(PA_SUPPORT_COMPRESS_VOLUMESET)
+AC_ARG_WITH([pa-compress-audio-support], AC_HELP_STRING([--without-pa-compress-audio-support], [disables compress offload support]))
+AM_CONDITIONAL(COMPRESS_AUDIO_NOT_SUPPORTED, test "x${with_pa_compress_audio_support}" = "xno")
+AC_SUBST(COMPRESS_AUDIO_NOT_SUPPORTED)
 
 AC_ARG_WITH(
         [module-dir],
