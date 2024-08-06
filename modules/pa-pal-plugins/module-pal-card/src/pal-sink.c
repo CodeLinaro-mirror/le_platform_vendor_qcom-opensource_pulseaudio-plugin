@@ -653,6 +653,7 @@ static int pa_pal_sink_reconfigure_cb(pa_sink *s, pa_sample_spec *spec, bool pas
 
         old_rate = pa_sdata->sink->sample_spec.rate; /* take backup */
         pa_sdata->sink->sample_spec.rate = spec->rate;
+        pa_sdata->sink->sample_spec.format = spec->format;
 
         if (pa_sdata->avoid_config_processing & PA_PAL_CARD_AVOID_PROCESSING_FOR_CHANNELS) {
             s->reference_volume.channels = tmp_spec.channels;
@@ -1347,7 +1348,24 @@ static int restart_pal_sink(pa_sink *s, pa_encoding_t encoding, pa_sample_spec *
         return -1;
     }
 
-    sdata->pal_sdata->stream_attributes->out_media_config.aud_fmt_id = pal_format;
+    sdata->pal_sdata->stream_attributes->out_media_config.bit_width = pa_sample_size_of_format(ss->format) * PA_BITS_PER_BYTE;
+    switch (sdata->pal_sdata->stream_attributes->out_media_config.bit_width) {
+        case 32:
+            if(ss->format == PA_SAMPLE_S24_32LE) {
+               /**<24bit in 32bit word (LSB aligned) little endian PCM*/
+               sdata->pal_sdata->stream_attributes->out_media_config.aud_fmt_id = PAL_AUDIO_FMT_PCM_S24_LE;
+            }
+            else
+                 sdata->pal_sdata->stream_attributes->out_media_config.aud_fmt_id = PAL_AUDIO_FMT_PCM_S32_LE;
+            break;
+        case 24:
+            sdata->pal_sdata->stream_attributes->out_media_config.aud_fmt_id = PAL_AUDIO_FMT_PCM_S24_3LE;
+            break;
+        default:
+            sdata->pal_sdata->stream_attributes->out_media_config.aud_fmt_id = PAL_AUDIO_FMT_DEFAULT_PCM;
+            break;
+    }
+
     sdata->pal_sdata->stream_attributes->out_media_config.sample_rate = ss->rate;
     sdata->pal_sdata->pal_device->config.sample_rate = ss->rate;
     if (!pa_pal_channel_map_to_pal(map, &sdata->pal_sdata->stream_attributes->out_media_config.ch_info)) {
