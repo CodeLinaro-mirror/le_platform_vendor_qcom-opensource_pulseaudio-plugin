@@ -76,7 +76,7 @@ static size_t source_get_buffer_size (pa_sample_spec spec,pal_stream_type_t type
 
     switch (type) {
         case PAL_STREAM_DEEP_BUFFER:
-            buffer_duration = PA_DEFAULT_BUFFER_DURATION_MS;
+            buffer_duration = PA_DEEP_BUFFER_DURATION_MS;
             break;
         case PAL_STREAM_LOW_LATENCY:
             buffer_duration = PA_LOW_LATENCY_DURATION_MS;
