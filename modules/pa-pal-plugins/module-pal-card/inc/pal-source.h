@@ -45,6 +45,7 @@ typedef struct {
     pa_encoding_t default_encoding;
     pa_channel_map default_map;
     uint32_t alternate_sample_rate;
+    bool use_hw_volume;
     pa_pal_card_avoid_processing_config_id_t avoid_config_processing;
     pa_idxset *formats;
     pa_hashmap *ports;
@@ -71,6 +72,7 @@ typedef struct {
     size_t buffer_size;
     size_t buffer_count;
     int index;
+    bool dynamic_usecase;
 
     bool standby;
 } pal_source_data;
@@ -114,9 +116,11 @@ static inline bool pa_pal_source_is_supported_encoding(pa_encoding_t encoding) {
 
     switch (encoding) {
         case PA_ENCODING_PCM:
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         case PA_ENCODING_UNKNOWN_IEC61937:
         case PA_ENCODING_UNKNOWN_4X_IEC61937:
         case PA_ENCODING_UNKNOWN_HBR_IEC61937:
+#endif
             break;
 
         default :

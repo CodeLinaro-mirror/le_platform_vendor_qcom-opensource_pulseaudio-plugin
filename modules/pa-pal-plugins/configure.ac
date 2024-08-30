@@ -54,17 +54,22 @@ AC_ARG_WITH([pa_version],
 AS_IF([test "x$with_pa_version" != "xno"], [PKG_VER="$with_pa_version"])
 AC_SUBST(PKG_VER)
 
-AC_ARG_WITH([pa-support-cutils], AC_HELP_STRING([--with-pa-support-cutils], [enable cutil support]))
-AM_CONDITIONAL(PAL_USES_CUTILS, test "x${with_pa_support_cutils}" = "xyes")
-AC_SUBST(PAL_USES_CUTILS)
+AC_ARG_WITH([cutils],
+    AS_HELP_STRING([Use cutils (default is no)]),
+     [with_cutils=$withval],
+     [with_cutils=no])
+AM_CONDITIONAL([CUTILS_SUPPORTED], [test "x${with_cutils}" = "xyes"])
 
 AC_ARG_WITH([pa-support-card-status], AC_HELP_STRING([--with-pa-support-card-status], [enable sound-card status support]))
 AM_CONDITIONAL(PAL_CARD_STATUS_SUPPORTED, test "x${with_pa_support_card_status}" = "xyes")
 AC_SUBST(PAL_CARD_STATUS_SUPPORTED)
 
-AC_ARG_WITH([pa-support-compress-volumeset], AC_HELP_STRING([--with-pa-support-compress-volumeset], [enable compress streams to set volume]))
-AM_CONDITIONAL(PA_SUPPORT_COMPRESS_VOLUMESET, test "x${with_pa_support_compress_volumeset}" = "xyes")
-AC_SUBST(PA_SUPPORT_COMPRESS_VOLUMESET)
+AC_ARG_WITH([pa-compress-audio-support], AC_HELP_STRING([--without-pa-compress-audio-support], [disables compress offload support]))
+AM_CONDITIONAL(COMPRESS_AUDIO_NOT_SUPPORTED, test "x${with_pa_compress_audio_support}" = "xno")
+AC_SUBST(COMPRESS_AUDIO_NOT_SUPPORTED)
+
+PKG_CHECK_MODULES([VUI_INTF_HEADERS],[vui-intf-header])
+AC_SUBST([VUI_INTF_HEADERS_CFLAGS])
 
 AC_ARG_WITH(
         [module-dir],

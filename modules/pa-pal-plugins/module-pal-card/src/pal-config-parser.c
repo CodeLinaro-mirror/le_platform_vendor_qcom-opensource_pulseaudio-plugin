@@ -831,25 +831,23 @@ exit:
 static int pa_pal_config_parse_use_hw_volume(pa_config_parser_state *state) {
     pa_pal_config_data* config_data = state->userdata;
     pa_pal_sink_config *sink = NULL;
-
+    pa_pal_source_config *source = NULL;
     int ret = -1;
 
     pa_assert(config_data);
     pa_assert(state);
     pa_assert(state->rvalue);
 
-    if (!(sink = pa_pal_config_get_sink(config_data->sinks, state->section))) {
+    if ((sink = pa_pal_config_get_sink(config_data->sinks, state->section))) {
+        sink->use_hw_volume = pa_parse_boolean(state->rvalue);
+        ret = 0;
+    } else if ((source = pa_pal_config_get_source(config_data->sources, state->section))) {
+        source->use_hw_volume = pa_parse_boolean(state->rvalue);
+        ret = 0;
+    } else {
         pa_log_error("%s: invalid section name %s", __func__, state->section);
-        goto exit;
     }
 
-    sink->use_hw_volume = pa_parse_boolean(state->rvalue);
-
-    pa_log_debug("%s: use_hw_volume %d for sink %s", __func__, sink->use_hw_volume, sink->name);
-
-    ret = 0;
-
-exit:
     return ret;
 }
 

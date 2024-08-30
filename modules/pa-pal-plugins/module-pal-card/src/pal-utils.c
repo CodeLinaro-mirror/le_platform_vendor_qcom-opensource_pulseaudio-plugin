@@ -144,6 +144,7 @@ pal_device_id_t pa_pal_util_port_name_to_enum(const char *port_name) {
     return device;
 }
 
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
 int pa_pal_util_set_pal_metadata_from_pa_format(const pa_format_info *format) {
     int rc = 0;
     char *stream_format;
@@ -177,6 +178,7 @@ int pa_pal_util_set_pal_metadata_from_pa_format(const pa_format_info *format) {
 
     return rc;
 }
+#endif
 
 /* With reference to the translation table from "Dolby Atmos to Sound Bar Product
  * System Development Manual" */
@@ -272,6 +274,7 @@ pal_audio_fmt_t pa_pal_util_get_pal_format_from_pa_encoding(pa_encoding_t pa_for
         case PA_ENCODING_PCM:
             pal_format = PAL_AUDIO_FMT_PCM_S16_LE;
             break;
+#ifndef PAL_DISABLE_COMPRESS_AUDIO_SUPPORT
         case PA_ENCODING_MPEG:
             pal_format = PAL_AUDIO_FMT_MP3;
             break;
@@ -284,6 +287,7 @@ pal_audio_fmt_t pa_pal_util_get_pal_format_from_pa_encoding(pa_encoding_t pa_for
             pal_snd_dec->aac_dec.audio_obj_type = AAC_AOT_PS;
             pal_snd_dec->aac_dec.pce_bits_size = 0;
             break;
+#endif
         default:
             pa_log_error("PA format encoding not supported in PAL\n");
             break;
