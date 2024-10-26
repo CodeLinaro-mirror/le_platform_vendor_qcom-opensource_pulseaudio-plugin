@@ -773,7 +773,8 @@ static bool pa_pal_sink_set_format_cb(pa_sink *s, const pa_format_info *format) 
    } else {
        if (sdata->pal_sdata->stream_handle != NULL) {
            pa_atomic_store(&sdata->pal_sdata->close_output, 1);
-           /*TODO:stream puase should be called before flushing to avoid giltch*/
+           /* stream should be in paused state during flush */
+           pal_stream_pause(sdata->pal_sdata->stream_handle);
            if (pal_stream_flush(sdata->pal_sdata->stream_handle) != 0) {
                pa_log_error("%s: stream flush failed", __func__);
            }
