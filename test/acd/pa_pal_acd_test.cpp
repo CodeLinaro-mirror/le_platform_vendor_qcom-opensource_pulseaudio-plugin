@@ -258,7 +258,7 @@ void init_audio_contextinfo()
 
 int main(int argc, char *argv[]) {
     int  i;
-    unsigned int j, k;
+    unsigned int j;
     uint32_t rc_config_size;
     struct pal_st_sound_model *common_sm = NULL;
     struct pal_st_recognition_config *rc_config = NULL;
@@ -273,6 +273,7 @@ int main(int argc, char *argv[]) {
     char command[128];
     int status = 0;
     unsigned int params = 0;
+    unsigned int num_kws = 0;
 
     if (argc < 3) {
         printf(PALACD_TEST_USAGE);
@@ -312,6 +313,11 @@ int main(int argc, char *argv[]) {
         }
         else if (strcmp(argv[i], "-num_contexts") == 0) {
             sound_trigger_info.num_context = atoi(argv[i+1]);
+            if (sound_trigger_info.num_context > MAX_ACD_NUMBER_OF_CONTEXT) {
+                printf("Invalid number_context, max allowed is %d\n", MAX_ACD_NUMBER_OF_CONTEXT);
+                status = -EINVAL;
+                goto error;
+            }
             params++;
         }
         i += 2;
@@ -333,7 +339,7 @@ int main(int argc, char *argv[]) {
         return status;
     }
 
-    unsigned int num_kws = sound_trigger_info.num_context;
+    num_kws = sound_trigger_info.num_context;
     sound_model_payload = (pal_param_payload *)calloc(1, sizeof(pal_param_payload) + sizeof(struct pal_st_sound_model));
     if((!sound_model_payload) || (!sound_model_payload->payload)) {
         printf("Memory allocation for payload failed !\n");
@@ -353,12 +359,12 @@ int main(int argc, char *argv[]) {
     rc_config_size = sizeof(struct pal_st_recognition_config);
 
     rec_config_payload = (pal_param_payload *) calloc(1, sizeof(pal_param_payload) + rc_config_size);
-    sound_trigger_info.rc_config = (struct pal_st_recognition_config *)rec_config_payload->payload;
-
-    if (sound_trigger_info.rc_config == NULL) {
-        printf("Could not allocate memory for sm data recognition config");
+    if (!rec_config_payload) {
+        printf("Memory allocation for rec_config_payload failed !\n");
         goto error;
     }
+    sound_trigger_info.rc_config = (struct pal_st_recognition_config *)rec_config_payload->payload;
+
     num_kws = sound_trigger_info.num_context;
     rc_config = sound_trigger_info.rc_config;
     rc_config->num_phrases = num_kws;
@@ -382,7 +388,7 @@ int main(int argc, char *argv[]) {
 
     sound_trigger_info.loaded = true;
     sound_trigger_info.ses_handle = ses_handle;
-    printf("[%d]session params %p, %p, %d\n", k, &sound_trigger_info, rc_config, ses_handle);
+    printf("session params %p, %p, %d\n", &sound_trigger_info, rc_config, ses_handle);
 
     /* not supporting multiple sessions for now */
     ses_data = &sound_trigger_info;

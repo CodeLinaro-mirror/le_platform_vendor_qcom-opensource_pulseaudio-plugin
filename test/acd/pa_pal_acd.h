@@ -8,7 +8,7 @@
 
 #include <memory>
 #include "PalDefs.h"
-#include "acdbdata/SoundTriggerUtils.h"
+#include "vuiInterfaceHeader/SoundTriggerUtils.h"
 
 /*
  * Below are the definitions that are used by PA QTI ST client and
