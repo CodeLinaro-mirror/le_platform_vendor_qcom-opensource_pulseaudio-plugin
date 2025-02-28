@@ -1,7 +1,7 @@
 AM_CFLAGS = -std=gnu11 @LIBPULSE_CFLAGS@
 AM_CFLAGS += -I $(top_srcdir)/module-pal-card/inc/
 AM_CFLAGS += -I $(top_srcdir)/module-pal-voiceui-card/
-MODULE_LDFLAGS = -module -disable-static -avoid-version -shared
+MODULE_LDFLAGS = -module -disable-static -version-number @LT_VERSION_NUMBER@ -shared
 MODULE_LIBADD = -lpthread @LIBPULSE_LIBS@
 
 palconfsetsdir=/etc
@@ -29,7 +29,7 @@ module_pal_card_la_CFLAGS = $(AGM_CFLAGS) $(AM_CFLAGS) @DBUS_CFLAGS@ $(PALHEADER
 if COMPRESS_AUDIO_NOT_SUPPORTED
 module_pal_card_la_CFLAGS += -DPAL_DISABLE_COMPRESS_AUDIO_SUPPORT
 endif
-module_pal_card_la_LDFLAGS = $(MODULE_LDFLAGS)
+module_pal_card_la_LDFLAGS = $(MODULE_LDFLAGS) @LT_VERSION_NUMBER@
 module_pal_card_la_LIBADD = $(MODULE_LIBADD) @DBUS_LIBS@ -lpal -lagm
 
 if CUTILS_SUPPORTED
@@ -51,7 +51,7 @@ module_pal_card_la_list = \
 modlibexec_LTLIBRARIES += module-pal-voiceui-card.la
 module_pal_voiceui_card_la_SOURCES = ${top_srcdir}/module-pal-voiceui-card/module-pal-voiceui-card.c
 module_pal_voiceui_card_la_CFLAGS = $(AM_CFLAGS) $(DBUS_CFLAGS) $(PALHEADERS_CFLAGS) @VUI_INTF_HEADERS_CFLAGS@ -DPA_PACKAGE_VERSION=\""${PKG_VER}"\"
-module_pal_voiceui_card_la_LDFLAGS = $(MODULE_LDFLAGS)
+module_pal_voiceui_card_la_LDFLAGS = $(MODULE_LDFLAGS) @LT_VERSION_NUMBER@
 module_pal_voiceui_card_la_LIBADD = $(MODULE_LIBADD) $(DBUS_LIBS) -lpal
 
 # install essential xml files under /etc

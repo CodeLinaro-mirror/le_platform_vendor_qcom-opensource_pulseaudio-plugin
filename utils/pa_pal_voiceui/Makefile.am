@@ -10,7 +10,7 @@ lib_LTLIBRARIES = libpapalvoiceui.la
 libpapalvoiceui_la_SOURCES = pa_pal_voiceui.cpp
 libpapalvoiceui_la_CPPFLAGS = $(AM_CPPFLAGS) -DNDEBUG -D__unused=__attribute__\(\(__unused__\)\) @PAL_CFLAGS@ @VUI_INTERFACE_HEADERS_CFLAGS@ @PALHEADERS_CFLAGS@ -std=c++11
 libpapalvoiceui_la_CPPFLAGS +=  $(GIO_CFLAGS)
-libpapalvoiceui_la_LDFLAGS = -shared -module -avoid-version
+libpapalvoiceui_la_LDFLAGS = -shared -module -version-number @LT_VERSION_NUMBER@
 libpapalvoiceui_la_LDFLAGS += $(GIO_LIBS)
 
 ###Generate test app ####

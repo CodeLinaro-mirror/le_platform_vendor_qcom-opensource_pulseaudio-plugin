@@ -22,5 +22,5 @@ libpa_bt_audio_client_wrapper_la_CC = @CC@
 libpa_bt_audio_client_wrapper_la_SOURCES = pa_bt_audio_client_wrapper.c
 libpa_bt_audio_client_wrapper_la_SOURCES += pa_client_playback.c
 libpa_bt_audio_client_wrapper_la_CFLAGS = $(AM_CFLAGS) $(header_includes) $(GIO_CFLAGS)
-libpa_bt_audio_client_wrapper_la_LDFLAGS = -shared -module -avoid-version $(GIO_LIBS) @LIBPULSE_CFLAGS@
+libpa_bt_audio_client_wrapper_la_LDFLAGS = -shared -module -version-number @LT_VERSION_NUMBER@ $(GIO_LIBS) @LIBPULSE_CFLAGS@
 libpa_bt_audio_client_wrapper_la_LIBADD = @LIBPULSE_LIBS@
