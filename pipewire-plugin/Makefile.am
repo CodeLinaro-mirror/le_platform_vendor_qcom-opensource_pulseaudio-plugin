@@ -12,6 +12,11 @@ libpipewire_module_pal_la_LIBADD   = -ltinyalsa -ldl -lexpat -lpal -lagm
 
 # install conf files under /usr/share/pipewire/pipewire.conf.d/
 pw_dropdir = "/usr"
-pipewire-module-pal_files = pw-pal-sink.conf
-pipewire-module-paldir = $(pw_dropdir)/share/pipewire/pipewire.conf.d/
-pipewire-module-pal_SCRIPTS = $ (pipewire-module-pal_files)
+pwpalconf_files = pw-pal-plugin.conf
+pwpaldir = $(pw_dropdir)/share/pipewire/pipewire.conf.d/
+pwpal_SCRIPTS = $(pwpalconf_files)
+
+pwpallua_files = 60-disable-alsa.lua
+pwpalluadir = $(pw_dropdir)/share/wireplumber/main.lua.d/
+pwpallua_SCRIPTS = $(pwpallua_files)
+
