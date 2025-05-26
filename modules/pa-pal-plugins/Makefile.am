@@ -44,6 +44,7 @@ module_pal_card_la_list = \
                           ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-vc-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-ia-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-vision-snd-card.conf \
+                          ${top_srcdir}/module-pal-card/configs/qcs8275-rb4-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcs8300-ridesx-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcs9075-rb8-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcs9100-ridesx-snd-card.conf
