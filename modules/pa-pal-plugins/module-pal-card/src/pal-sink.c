@@ -1638,8 +1638,9 @@ static int free_pa_sink(pa_pal_sink_data *sdata) {
     if (pa_sdata->rtpoll)
         pa_rtpoll_free(pa_sdata->rtpoll);
 
-    if (pa_sdata->rtpoll_item)
-        pa_rtpoll_item_free(pa_sdata->rtpoll_item);
+    if (pa_sdata->rtpoll_item) {
+        pa_log_debug("skip freeing of rtpoll_item for uncompressed sink");
+    }
 
     pa_xfree(pa_sdata);
 
