@@ -65,6 +65,7 @@ struct pw_userdata {
     struct pal_device *pal_device;
     struct pal_stream_attributes *stream_attributes;
     bool isplayback;
+    pal_stream_type_t stream_type;
 };
 
 static void pw_pal_destroy_stream(void *d)
@@ -485,10 +486,7 @@ static void pw_pal_set_props(struct pw_userdata *udata, struct pw_properties *pr
 static void pw_pal_fill_stream_info(struct pw_userdata *udata)
 {
     udata->stream_attributes = calloc(1, sizeof(struct pal_stream_attributes));
-    if (udata->isplayback)
-        udata->stream_attributes->type = PAL_STREAM_LOW_LATENCY;
-    else
-        udata->stream_attributes->type = PAL_STREAM_DEEP_BUFFER;
+    udata->stream_attributes->type = udata->stream_type;
 
     udata->stream_attributes->info.opt_stream_info.version = 1;
     udata->stream_attributes->info.opt_stream_info.duration_us = -1;
@@ -561,7 +559,7 @@ int pipewire__module_init(struct pw_impl_module *module, const char *args)
     uint32_t id = pw_global_get_id(pw_impl_module_get_global(module));
     uint32_t pid = getpid();
     struct pw_userdata *udata;
-    const char *str, *value;
+    const char *str, *value, *role;
     int res;
 
     PW_LOG_TOPIC_INIT(log_topic);
@@ -596,13 +594,25 @@ int pipewire__module_init(struct pw_impl_module *module, const char *args)
     if (pw_properties_get(props, PW_KEY_MEDIA_CLASS) == NULL)
         pw_properties_set(props, PW_KEY_MEDIA_CLASS, "Audio/Sink");
 
+    if (pw_properties_get(props, PW_KEY_MEDIA_ROLE) == NULL)
+        pw_properties_set(props, PW_KEY_MEDIA_ROLE, "notification");
+
     value = pw_properties_get(props, PW_KEY_MEDIA_CLASS);
+    role = pw_properties_get(props, PW_KEY_MEDIA_ROLE);
     if (value) {
         if (strstr(value, "Sink"))
             udata->isplayback = true;
         else
             udata->isplayback = false;
     }
+
+    if (role && (udata->isplayback)) {
+        if (strstr(role, "music"))
+            udata->stream_type = PAL_STREAM_DEEP_BUFFER;
+        else
+            udata->stream_type = PAL_STREAM_LOW_LATENCY;
+    } else if (!(udata->isplayback))
+          udata->stream_type = PAL_STREAM_DEEP_BUFFER;
 
     if (pw_properties_get(props, PW_KEY_NODE_NAME) == NULL)
         pw_properties_setf(props, PW_KEY_NODE_NAME, "example-sink-%u-%u", pid, id);
