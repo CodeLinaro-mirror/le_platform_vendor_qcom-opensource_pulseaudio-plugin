@@ -11,10 +11,7 @@ libpipewire_module_pal_la_LDFLAGS   = -shared -avoid-version
 libpipewire_module_pal_la_LIBADD   = -ltinyalsa -ldl -lexpat -lpal -lagm
 
 install-data-hook:
-	mkdir -p $(DESTDIR)/usr/share/pipewire/pipewire.conf.d/
-	$(INSTALL_DATA) $(srcdir)/pw-pal-sink.conf $(DESTDIR)/usr/share/pipewire/pipewire.conf.d/
-
-pwpallua_files = 60-disable-alsa.lua
-pwpalluadir = $(pw_dropdir)/share/wireplumber/main.lua.d/
-pwpallua_SCRIPTS = $(pwpallua_files)
-
+    mkdir -p $(DESTDIR)/usr/share/pipewire/pipewire.conf.d/
+    mkdir -p $(DESTDIR)/usr/share/wireplumber/wireplumber.conf.d
+    $(INSTALL_DATA) $(srcdir)/pw-pal-sink.conf $(DESTDIR)/usr/share/pipewire/pipewire.conf.d/
+    $(INSTALL_DATA) $(srcdir)/60-disable-alsa.conf $(DESTDIR)/usr/share/wireplumber/wireplumber.conf.d/
