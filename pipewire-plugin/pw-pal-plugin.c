@@ -66,6 +66,7 @@ struct pw_userdata {
     struct pal_stream_attributes *stream_attributes;
     bool isplayback;
     pal_stream_type_t stream_type;
+    pal_device_id_t pal_device_id;
 };
 
 static void pw_pal_destroy_stream(void *d)
@@ -208,7 +209,7 @@ static void pw_pal_process_stream(void *d)
 
     bd = &buf->buffer->datas[0];
     memset(&pal_buf, 0, sizeof(struct pal_buffer));
-    if (udata->pal_device->id == PAL_DEVICE_OUT_SPEAKER) {
+    if (udata->isplayback) {
         offs = SPA_MIN(bd->chunk->offset, bd->maxsize);
         size = SPA_MIN(bd->chunk->size, bd->maxsize - offs);
         data = SPA_PTROFF(bd->data, offs, void);
@@ -539,10 +540,7 @@ static void pw_pal_fill_stream_info(struct pw_userdata *udata)
     udata->pal_device = calloc(1, sizeof(struct pal_device));
     memset(udata->pal_device, 0, sizeof(struct pal_device));
 
-    if (udata->isplayback)
-        udata->pal_device->id = PAL_DEVICE_OUT_SPEAKER;
-    else
-        udata->pal_device->id = PAL_DEVICE_IN_SPEAKER_MIC;
+    udata->pal_device->id = udata->pal_device_id;
     udata->pal_device->config.sample_rate = 48000;
     udata->pal_device->config.bit_width = 16;
 
@@ -594,18 +592,34 @@ int pipewire__module_init(struct pw_impl_module *module, const char *args)
     if (pw_properties_get(props, PW_KEY_MEDIA_CLASS) == NULL)
         pw_properties_set(props, PW_KEY_MEDIA_CLASS, "Audio/Sink");
 
+    value = pw_properties_get(props, PW_KEY_MEDIA_CLASS);
+    if (value) {
+        if (strstr(value, "Sink")) {
+            udata->isplayback = true;
+            udata->pal_device_id = PAL_DEVICE_OUT_SPEAKER;
+        }
+        else {
+            udata->isplayback = false;
+            udata->pal_device_id = PAL_DEVICE_IN_SPEAKER_MIC;
+        }
+    }
+
+    value = pw_properties_get(props, PW_KEY_NODE_NAME);
+    if (value) {
+        if (strstr(value, "pal_sink_speaker"))
+            udata->pal_device_id = PAL_DEVICE_OUT_SPEAKER;
+        else if (strstr(value, "pal_sink_headset"))
+            udata->pal_device_id = PAL_DEVICE_OUT_WIRED_HEADSET;
+        else if (strstr(value, "pal_source_speaker_mic"))
+            udata->pal_device_id = PAL_DEVICE_IN_SPEAKER_MIC;
+        else if (strstr(value, "pal_source_headset_mic"))
+            udata->pal_device_id = PAL_DEVICE_IN_WIRED_HEADSET;
+    }
+
     if (pw_properties_get(props, PW_KEY_MEDIA_ROLE) == NULL)
         pw_properties_set(props, PW_KEY_MEDIA_ROLE, "notification");
 
-    value = pw_properties_get(props, PW_KEY_MEDIA_CLASS);
     role = pw_properties_get(props, PW_KEY_MEDIA_ROLE);
-    if (value) {
-        if (strstr(value, "Sink"))
-            udata->isplayback = true;
-        else
-            udata->isplayback = false;
-    }
-
     if (role && (udata->isplayback)) {
         if (strstr(role, "music"))
             udata->stream_type = PAL_STREAM_DEEP_BUFFER;
