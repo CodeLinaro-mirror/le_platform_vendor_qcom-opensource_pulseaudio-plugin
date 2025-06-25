@@ -40,10 +40,10 @@ endif
 module_pal_card_la_list = \
                           ${top_srcdir}/module-pal-card/configs/default.conf \
                           ${top_srcdir}/module-pal-card/configs/qcm6490-idp-snd-card.conf \
-                          ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-snd-card.conf \
-                          ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-vc-snd-card.conf \
-                          ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-ia-snd-card.conf \
-                          ${top_srcdir}/module-pal-card/configs/qcm6490-rb3-vision-snd-card.conf \
+                          ${top_srcdir}/module-pal-card/configs/qcs6490-rb3gen2-snd-card.conf \
+                          ${top_srcdir}/module-pal-card/configs/qcs6490-rb3gen2-video-snd-card.conf \
+                          ${top_srcdir}/module-pal-card/configs/qcs6490-rb3gen2-ia-snd-card.conf \
+                          ${top_srcdir}/module-pal-card/configs/qcs6490-rb3gen2-vision-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/iq8-8275-evk-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcs8300-ridesx-snd-card.conf \
                           ${top_srcdir}/module-pal-card/configs/qcs9075-rb8-snd-card.conf \
@@ -60,10 +60,10 @@ root_etcdir      = "/etc"
 root_etc_SCRIPTS = $(module_pal_card_la_list)
 install-data-hook:
 	chmod  go+r $(DESTDIR)$(root_etcdir)/qcm6490-idp-snd-card.conf
-	chmod  go+r $(DESTDIR)$(root_etcdir)/qcm6490-rb3-snd-card.conf
-	chmod  go+r $(DESTDIR)$(root_etcdir)/qcm6490-rb3-vc-snd-card.conf
-	chmod  go+r $(DESTDIR)$(root_etcdir)/qcm6490-rb3-ia-snd-card.conf
-	chmod  go+r $(DESTDIR)$(root_etcdir)/qcm6490-rb3-vision-snd-card.conf
+	chmod  go+r $(DESTDIR)$(root_etcdir)/qcs6490-rb3gen2-snd-card.conf
+	chmod  go+r $(DESTDIR)$(root_etcdir)/qcs6490-rb3gen2-video-snd-card.conf
+	chmod  go+r $(DESTDIR)$(root_etcdir)/qcs6490-rb3gen2-ia-snd-card.conf
+	chmod  go+r $(DESTDIR)$(root_etcdir)/qcs6490-rb3gen2-vision-snd-card.conf
 	chmod  go+r $(DESTDIR)$(root_etcdir)/qcs8300-ridesx-snd-card.conf
 	chmod  go+r $(DESTDIR)$(root_etcdir)/qcs9075-rb8-snd-card.conf
 	chmod  go+r $(DESTDIR)$(root_etcdir)/qcs9100-ridesx-snd-card.conf
