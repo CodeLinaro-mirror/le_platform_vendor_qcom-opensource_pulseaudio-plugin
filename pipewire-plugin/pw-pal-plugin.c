@@ -143,8 +143,8 @@ static void pw_pal_stream_start(struct pw_userdata *udata)
     } else {
         out_buf_cfg.buf_size = 0;
         out_buf_cfg.buf_count = 0;
-        in_buf_cfg.buf_size = 1920;
-        in_buf_cfg.buf_count = 2;
+        in_buf_cfg.buf_size = 512;
+        in_buf_cfg.buf_count = 8;
     }
 
     rc = pal_stream_set_buffer_size(udata->stream_handle, &in_buf_cfg, &out_buf_cfg);
@@ -288,9 +288,9 @@ static int pw_pal_create_stream(struct pw_userdata *udata)
         udata->stream = pw_stream_new(udata->core, "example source", udata->stream_props);
         params[n_params++] = spa_pod_builder_add_object(&b,
                         SPA_TYPE_OBJECT_ParamBuffers, SPA_PARAM_Buffers,
-                        SPA_PARAM_BUFFERS_buffers, SPA_POD_Int(2),
+                        SPA_PARAM_BUFFERS_buffers, SPA_POD_Int(8),
                         SPA_PARAM_BUFFERS_blocks,  0,
-                        SPA_PARAM_BUFFERS_size,    SPA_POD_Int(1920),
+                        SPA_PARAM_BUFFERS_size,    SPA_POD_Int(512),
                         SPA_PARAM_BUFFERS_stride,  SPA_POD_Int(16));
     }
 
