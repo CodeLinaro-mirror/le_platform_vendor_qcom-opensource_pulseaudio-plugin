@@ -558,7 +558,7 @@ int pipewire__module_init(struct pw_impl_module *module, const char *args)
     uint32_t pid = getpid();
     struct pw_userdata *udata;
     const char *str, *value, *role;
-    int res;
+    int res = 0;
 
     PW_LOG_TOPIC_INIT(log_topic);
 
@@ -585,7 +585,16 @@ int pipewire__module_init(struct pw_impl_module *module, const char *args)
 
     udata->module = module;
     udata->context = context;
-    pal_init();
+    res = agm_init();
+    if (res) {
+        pw_log_error("%s: agm init failed\n", __func__);
+        goto error;
+    }
+    res = pal_init();
+    if (res) {
+        pw_log_error("%s: pal init failed\n", __func__);
+        goto error;
+    }
     if (pw_properties_get(props, PW_KEY_NODE_VIRTUAL) == NULL)
         pw_properties_set(props, PW_KEY_NODE_VIRTUAL, "true");
 
