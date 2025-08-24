@@ -65,6 +65,8 @@ struct pw_userdata {
     struct pal_device *pal_device;
     struct pal_stream_attributes *stream_attributes;
     bool isplayback;
+    pal_stream_type_t stream_type;
+    pal_device_id_t pal_device_id;
 };
 
 static void pw_pal_destroy_stream(void *d)
@@ -141,8 +143,8 @@ static void pw_pal_stream_start(struct pw_userdata *udata)
     } else {
         out_buf_cfg.buf_size = 0;
         out_buf_cfg.buf_count = 0;
-        in_buf_cfg.buf_size = 1920;
-        in_buf_cfg.buf_count = 2;
+        in_buf_cfg.buf_size = 512;
+        in_buf_cfg.buf_count = 8;
     }
 
     rc = pal_stream_set_buffer_size(udata->stream_handle, &in_buf_cfg, &out_buf_cfg);
@@ -207,7 +209,7 @@ static void pw_pal_process_stream(void *d)
 
     bd = &buf->buffer->datas[0];
     memset(&pal_buf, 0, sizeof(struct pal_buffer));
-    if (udata->pal_device->id == PAL_DEVICE_OUT_SPEAKER) {
+    if (udata->isplayback) {
         offs = SPA_MIN(bd->chunk->offset, bd->maxsize);
         size = SPA_MIN(bd->chunk->size, bd->maxsize - offs);
         data = SPA_PTROFF(bd->data, offs, void);
@@ -286,9 +288,9 @@ static int pw_pal_create_stream(struct pw_userdata *udata)
         udata->stream = pw_stream_new(udata->core, "example source", udata->stream_props);
         params[n_params++] = spa_pod_builder_add_object(&b,
                         SPA_TYPE_OBJECT_ParamBuffers, SPA_PARAM_Buffers,
-                        SPA_PARAM_BUFFERS_buffers, SPA_POD_Int(2),
+                        SPA_PARAM_BUFFERS_buffers, SPA_POD_Int(8),
                         SPA_PARAM_BUFFERS_blocks,  0,
-                        SPA_PARAM_BUFFERS_size,    SPA_POD_Int(1920),
+                        SPA_PARAM_BUFFERS_size,    SPA_POD_Int(512),
                         SPA_PARAM_BUFFERS_stride,  SPA_POD_Int(16));
     }
 
@@ -485,10 +487,7 @@ static void pw_pal_set_props(struct pw_userdata *udata, struct pw_properties *pr
 static void pw_pal_fill_stream_info(struct pw_userdata *udata)
 {
     udata->stream_attributes = calloc(1, sizeof(struct pal_stream_attributes));
-    if (udata->isplayback)
-        udata->stream_attributes->type = PAL_STREAM_LOW_LATENCY;
-    else
-        udata->stream_attributes->type = PAL_STREAM_DEEP_BUFFER;
+    udata->stream_attributes->type = udata->stream_type;
 
     udata->stream_attributes->info.opt_stream_info.version = 1;
     udata->stream_attributes->info.opt_stream_info.duration_us = -1;
@@ -541,10 +540,7 @@ static void pw_pal_fill_stream_info(struct pw_userdata *udata)
     udata->pal_device = calloc(1, sizeof(struct pal_device));
     memset(udata->pal_device, 0, sizeof(struct pal_device));
 
-    if (udata->isplayback)
-        udata->pal_device->id = PAL_DEVICE_OUT_SPEAKER;
-    else
-        udata->pal_device->id = PAL_DEVICE_IN_SPEAKER_MIC;
+    udata->pal_device->id = udata->pal_device_id;
     udata->pal_device->config.sample_rate = 48000;
     udata->pal_device->config.bit_width = 16;
 
@@ -561,7 +557,7 @@ int pipewire__module_init(struct pw_impl_module *module, const char *args)
     uint32_t id = pw_global_get_id(pw_impl_module_get_global(module));
     uint32_t pid = getpid();
     struct pw_userdata *udata;
-    const char *str, *value;
+    const char *str, *value, *role;
     int res;
 
     PW_LOG_TOPIC_INIT(log_topic);
@@ -598,11 +594,39 @@ int pipewire__module_init(struct pw_impl_module *module, const char *args)
 
     value = pw_properties_get(props, PW_KEY_MEDIA_CLASS);
     if (value) {
-        if (strstr(value, "Sink"))
+        if (strstr(value, "Sink")) {
             udata->isplayback = true;
-        else
+            udata->pal_device_id = PAL_DEVICE_OUT_SPEAKER;
+        }
+        else {
             udata->isplayback = false;
+            udata->pal_device_id = PAL_DEVICE_IN_SPEAKER_MIC;
+        }
     }
+
+    value = pw_properties_get(props, PW_KEY_NODE_NAME);
+    if (value) {
+        if (strstr(value, "pal_sink_speaker"))
+            udata->pal_device_id = PAL_DEVICE_OUT_SPEAKER;
+        else if (strstr(value, "pal_sink_headset"))
+            udata->pal_device_id = PAL_DEVICE_OUT_WIRED_HEADSET;
+        else if (strstr(value, "pal_source_speaker_mic"))
+            udata->pal_device_id = PAL_DEVICE_IN_SPEAKER_MIC;
+        else if (strstr(value, "pal_source_headset_mic"))
+            udata->pal_device_id = PAL_DEVICE_IN_WIRED_HEADSET;
+    }
+
+    if (pw_properties_get(props, PW_KEY_MEDIA_ROLE) == NULL)
+        pw_properties_set(props, PW_KEY_MEDIA_ROLE, "notification");
+
+    role = pw_properties_get(props, PW_KEY_MEDIA_ROLE);
+    if (role && (udata->isplayback)) {
+        if (strstr(role, "music"))
+            udata->stream_type = PAL_STREAM_DEEP_BUFFER;
+        else
+            udata->stream_type = PAL_STREAM_LOW_LATENCY;
+    } else if (!(udata->isplayback))
+          udata->stream_type = PAL_STREAM_DEEP_BUFFER;
 
     if (pw_properties_get(props, PW_KEY_NODE_NAME) == NULL)
         pw_properties_setf(props, PW_KEY_NODE_NAME, "example-sink-%u-%u", pid, id);
