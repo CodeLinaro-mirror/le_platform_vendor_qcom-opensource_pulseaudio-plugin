@@ -48,7 +48,7 @@
 #define PA_DEFAULT_BUFFER_DURATION_MS 25
 #define PA_LOW_LATENCY_BUFFER_DURATION_MS 5
 #define PA_DEEP_BUFFER_BUFFER_DURATION_MS 20
-
+#define PA_PAL_SSR_TS_BACKWARD_TOL_US   (500000ULL)   /* 0.5 seconds */
 
 typedef struct {
     struct pa_idxset *sinks;
@@ -291,7 +291,7 @@ static int pa_pal_sink_fill_info(pa_pal_sink_config *sink, pal_sink_data *pal_sd
 
 static uint64_t pa_pal_sink_get_latency(pa_pal_sink_data *sdata) {
     int rc;
-    uint64_t bytes_rendered;
+    uint64_t bytes_rendered, bytes_written_adj;
     int64_t delta, latency = 0, ticks = 0;
     uint64_t cur_qtimer, abs_qtimer_time_stamp, session_time_stamp;
     uint64_t cur_session_time = 0, time_in_future = 0, time_elapsed = 0;
@@ -326,6 +326,17 @@ static uint64_t pa_pal_sink_get_latency(pa_pal_sink_data *sdata) {
                      abs_qtimer_time_stamp, session_time_stamp);
 #endif
 
+        if (!sdata->ts_inited) {
+            sdata->ts_inited          = true;
+            sdata->last_session_time  = session_time_stamp;
+            sdata->bytes_written_base = pal_sdata->bytes_written;
+        } else {
+            if (session_time_stamp + PA_PAL_SSR_TS_BACKWARD_TOL_US < sdata->last_session_time) {
+                sdata->bytes_written_base = pal_sdata->bytes_written;
+            }
+            sdata->last_session_time = session_time_stamp;
+        }
+
 #if defined __aarch64__
         asm volatile("mrs %0, cntvct_el0" : "=r"(ticks));
 #else
@@ -352,7 +363,8 @@ static uint64_t pa_pal_sink_get_latency(pa_pal_sink_data *sdata) {
             bytes_rendered = pa_usec_to_bytes(cur_session_time, &pa_sdata->sink->sample_spec);
         }
 
-        delta = pal_sdata->bytes_written - bytes_rendered;
+        bytes_written_adj = pal_sdata->bytes_written - sdata->bytes_written_base;
+        delta = (int64_t)bytes_written_adj - (int64_t)bytes_rendered;
         /* bytes written should never be less than bytes rendered */
         if (delta <= 0) {
 #ifdef SINK_DEBUG
