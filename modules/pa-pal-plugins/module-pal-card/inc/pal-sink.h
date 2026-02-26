@@ -107,6 +107,10 @@ typedef struct {
     struct userdata *u;
     bool pal_sink_opened; /* set when PAL session is to enabled */
 
+    uint64_t last_session_time;
+    bool     ts_inited;
+    uint64_t bytes_written_base;
+
     pa_fdsem *fdsem; /* common resource between pa and pal sink */
 } pa_pal_sink_data;
 
